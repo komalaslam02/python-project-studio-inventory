@@ -1,0 +1,26 @@
+[
+    {
+        "supplier_id": 1,
+        "supplier_name": "Ali Khan",
+        "contact_person": "Aslam",
+        "phone": "0312345678",
+        "email": "ali2@gmail.com",
+        "address": "Multan"
+    },
+    {
+        "supplier_id": 2,
+        "supplier_name": "Ali",
+        "contact_person": "Aslam",
+        "phone": "03245678",
+        "email": "aslam3@gmail.com",
+        "address": "Sahiwal"
+    },
+    {
+        "supplier_id": 3,
+        "supplier_name": "Aslam",
+        "contact_person": "Ali",
+        "phone": "0324568879",
+        "email": "aslam@gmail.com",
+        "address": "sahiwal"
+    }
+]

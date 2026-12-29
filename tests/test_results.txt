@@ -1,0 +1,20 @@
+test_api_sale_and_validation (tests.test_inventory.InventoryTests.test_api_sale_and_validation) ... ok
+test_delete_linked_category_blocked (tests.test_inventory.InventoryTests.test_delete_linked_category_blocked) ... ok
+test_delete_linked_supplier_blocked (tests.test_inventory.InventoryTests.test_delete_linked_supplier_blocked) ... ok
+test_duplicate_category (tests.test_inventory.InventoryTests.test_duplicate_category) ... ok
+test_duplicate_supplier (tests.test_inventory.InventoryTests.test_duplicate_supplier) ... ok
+test_insufficient_stock (tests.test_inventory.InventoryTests.test_insufficient_stock) ... ok
+test_insufficient_stock_split_lines (tests.test_inventory.InventoryTests.test_insufficient_stock_split_lines) ... ok
+test_invalid_foreign_key (tests.test_inventory.InventoryTests.test_invalid_foreign_key) ... ok
+test_inventory_report_totals (tests.test_inventory.InventoryTests.test_inventory_report_totals) ... ok
+test_join_report (tests.test_inventory.InventoryTests.test_join_report) ... ok
+test_manual_adjustment (tests.test_inventory.InventoryTests.test_manual_adjustment) ... ok
+test_negative_update_rejected (tests.test_inventory.InventoryTests.test_negative_update_rejected) ... ok
+test_purchase_adds_stock_and_movement (tests.test_inventory.InventoryTests.test_purchase_adds_stock_and_movement) ... ok
+test_sale_deducts_stock_and_movement (tests.test_inventory.InventoryTests.test_sale_deducts_stock_and_movement) ... ok
+test_sorting_and_filtering (tests.test_inventory.InventoryTests.test_sorting_and_filtering) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.035s
+
+OK

@@ -1,0 +1,22 @@
+[
+    {
+        "category_id": 1,
+        "category_name": "Electronic",
+        "description": "Electronic items is not good"
+    },
+    {
+        "category_id": 2,
+        "category_name": "Books",
+        "description": "Books is good"
+    },
+    {
+        "category_id": 3,
+        "category_name": "Watches",
+        "description": "Watches are brand new"
+    },
+    {
+        "category_id": 4,
+        "category_name": "Rings",
+        "description": "Rings for girls"
+    }
+]

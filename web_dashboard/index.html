@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InventoryPulse – Premium Inventory Management</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        :root {
+            --bg-dark: #1a1a2e; --bg-deeper: #16162a;
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-hover: rgba(255, 255, 255, 0.1);
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+            --accent-lavender: #a78bfa; --accent-purple: #8b5cf6;
+            --accent-orange: #fb923c; --accent-green: #34d399;
+            --accent-red: #f87171; --accent-blue: #60a5fa; --accent-yellow: #fbbf24;
+            --shadow-soft: 0 8px 32px rgba(0,0,0,0.3);
+            --shadow-deep: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        body { background: linear-gradient(135deg,#1a1a2e 0%,#16162a 50%,#1e1e3a 100%); min-height:100vh; color:var(--text-primary); overflow-x:hidden; }
+        body::before { content:''; position:fixed; top:-20%; right:-10%; width:600px; height:600px; background:radial-gradient(circle,rgba(167,139,250,0.15) 0%,transparent 70%); border-radius:50%; pointer-events:none; z-index:0; }
+        body::after { content:''; position:fixed; bottom:-20%; left:-10%; width:500px; height:500px; background:radial-gradient(circle,rgba(251,146,60,0.1) 0%,transparent 70%); border-radius:50%; pointer-events:none; z-index:0; }
+        .app { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+        /* SIDEBAR */
+        .sidebar { width:260px; background:rgba(255,255,255,0.04); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-right:1px solid var(--glass-border); padding:30px 20px; display:flex; flex-direction:column; position:fixed; height:100vh; z-index:100; transition:width 0.3s ease; overflow-y:auto; }
+        .sidebar-brand { display:flex; align-items:center; gap:12px; padding:0 10px 30px; border-bottom:1px solid var(--glass-border); margin-bottom:20px; }
+        .sidebar-brand .logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--accent-purple),var(--accent-lavender)); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(139,92,246,0.4); }
+        .sidebar-brand .logo i { color:#fff; width:22px; height:22px; }
+        .sidebar-brand .brand-text h2 { font-size:1rem; font-weight:700; }
+        .sidebar-brand .brand-text span { font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
+        .nav-section-title { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; padding:15px 12px 8px; font-weight:600; }
+        .nav-item { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:12px; color:var(--text-secondary); cursor:pointer; transition:all 0.2s; margin-bottom:4px; font-size:0.88rem; font-weight:500; border:1px solid transparent; }
+        .nav-item:hover { background:var(--glass-hover); color:var(--text-primary); }
+        .nav-item.active { background:rgba(167,139,250,0.15); color:var(--accent-lavender); border:1px solid rgba(167,139,250,0.3); }
+        .nav-item i { width:18px; height:18px; transition:transform 0.2s; }
+        .nav-item:hover i { transform:translateX(2px); }
+        .nav-item .badge { margin-left:auto; background:rgba(251,146,60,0.2); color:var(--accent-orange); font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:600; }
+        .sidebar-footer { margin-top:auto; padding-top:20px; border-top:1px solid var(--glass-border); }
+        .user-profile { display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; cursor:pointer; transition:background 0.2s; }
+        .user-profile:hover { background:var(--glass-hover); }
+        .user-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--accent-orange),var(--accent-red)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; color:#fff; }
+        .user-info h4 { font-size:0.82rem; font-weight:600; }
+        .user-info span { font-size:0.7rem; color:var(--text-muted); }
+
+        /* MAIN */
+        .main { flex:1; margin-left:260px; padding:30px 40px; min-height:100vh; min-width:0; }
+        .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; gap:16px; flex-wrap:wrap; }
+        .topbar h1 { font-size:1.8rem; font-weight:700; letter-spacing:-0.5px; }
+        .topbar .subtitle { font-size:0.85rem; color:var(--text-secondary); margin-top:4px; }
+        .topbar-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .search-box { display:flex; align-items:center; gap:8px; background:var(--glass-bg); backdrop-filter:blur(12px); border:1px solid var(--glass-border); border-radius:12px; padding:9px 14px; transition:all 0.2s; }
+        .search-box:focus-within { border-color:var(--accent-lavender); box-shadow:0 0 0 3px rgba(167,139,250,0.15); }
+        .search-box i { width:16px; height:16px; color:var(--text-muted); }
+        .search-box input { background:none; border:none; outline:none; color:var(--text-primary); font-size:0.85rem; width:200px; }
+        .search-box input::placeholder { color:var(--text-muted); }
+        .icon-btn { width:40px; height:40px; border-radius:12px; background:var(--glass-bg); backdrop-filter:blur(12px); border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; color:var(--text-secondary); position:relative; }
+        .icon-btn:hover { background:var(--glass-hover); color:var(--text-primary); transform:translateY(-2px); }
+        .icon-btn i { width:18px; height:18px; }
+        .icon-btn .dot { position:absolute; top:8px; right:8px; width:8px; height:8px; background:var(--accent-red); border-radius:50%; border:2px solid var(--bg-dark); }
+
+        /* SCREENS */
+        .screen { display:none; animation:fadeIn 0.4s ease; }
+        .screen.active { display:block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+        /* GLASS */
+        .glass { background:var(--glass-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid var(--glass-border); border-radius:18px; box-shadow:var(--shadow-soft); }
+
+        /* STATS */
+        .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:24px; }
+        .stat-card { padding:22px; position:relative; overflow:hidden; transition:transform 0.3s, box-shadow 0.3s; }
+        .stat-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,0,0,0.4); }
+        .stat-card::before { content:''; position:absolute; top:-30%; right:-30%; width:120px; height:120px; border-radius:50%; opacity:0.15; transition:opacity 0.3s; }
+        .stat-card:hover::before { opacity:0.25; }
+        .stat-card.blue::before { background:var(--accent-blue); }
+        .stat-card.green::before { background:var(--accent-green); }
+        .stat-card.orange::before { background:var(--accent-orange); }
+        .stat-card.purple::before { background:var(--accent-purple); }
+        .stat-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; position:relative; z-index:1; }
+        .stat-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.08); }
+        .stat-icon i { width:22px; height:22px; }
+        .stat-card.blue .stat-icon i { color:var(--accent-blue); }
+        .stat-card.green .stat-icon i { color:var(--accent-green); }
+        .stat-card.orange .stat-icon i { color:var(--accent-orange); }
+        .stat-card.purple .stat-icon i { color:var(--accent-purple); }
+        .stat-trend { display:flex; align-items:center; gap:4px; font-size:0.75rem; font-weight:600; padding:4px 8px; border-radius:8px; }
+        .stat-trend.up { color:var(--accent-green); background:rgba(52,211,153,0.12); }
+        .stat-trend.down { color:var(--accent-red); background:rgba(248,113,113,0.12); }
+        .stat-value { font-size:1.9rem; font-weight:700; letter-spacing:-1px; position:relative; z-index:1; }
+        .stat-label { font-size:0.8rem; color:var(--text-secondary); margin-top:4px; position:relative; z-index:1; }
+
+        /* CHARTS */
+        .charts-grid { display:grid; grid-template-columns:2fr 1fr; gap:18px; margin-bottom:24px; }
+        .chart-card { padding:22px; transition:transform 0.3s; }
+        .chart-card:hover { transform:translateY(-2px); }
+        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:10px; flex-wrap:wrap; }
+        .card-header h3 { font-size:1rem; font-weight:600; }
+        .card-header .actions { display:flex; gap:6px; flex-wrap:wrap; }
+        .mini-btn { padding:5px 10px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid var(--glass-border); color:var(--text-secondary); font-size:0.7rem; cursor:pointer; transition:all 0.2s; font-weight:500; }
+        .mini-btn:hover, .mini-btn.active { background:rgba(167,139,250,0.2); color:var(--accent-lavender); border-color:rgba(167,139,250,0.3); }
+        .chart-container { position:relative; height:220px; }
+
+        /* TABLES */
+        .table-card { padding:22px; margin-bottom:24px; overflow-x:auto; }
+        .modern-table { width:100%; border-collapse:collapse; }
+        .modern-table thead th { text-align:left; padding:12px 14px; font-size:0.72rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--glass-border); }
+        .modern-table tbody td { padding:14px; font-size:0.85rem; border-bottom:1px solid rgba(255,255,255,0.04); color:var(--text-secondary); }
+        .modern-table tbody tr { transition:background 0.2s; }
+        .modern-table tbody tr:hover { background:rgba(255,255,255,0.04); }
+        .modern-table tbody tr:last-child td { border-bottom:none; }
+        .product-cell { display:flex; align-items:center; gap:12px; }
+        .product-thumb { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,rgba(167,139,250,0.3),rgba(139,92,246,0.2)); display:flex; align-items:center; justify-content:center; font-size:0.85rem; font-weight:600; color:var(--accent-lavender); }
+        .product-cell .name { font-weight:600; color:var(--text-primary); }
+        .product-cell .sub { font-size:0.72rem; color:var(--text-muted); }
+        .chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:8px; font-size:0.72rem; font-weight:600; }
+        .chip.green { background:rgba(52,211,153,0.15); color:var(--accent-green); }
+        .chip.red { background:rgba(248,113,113,0.15); color:var(--accent-red); }
+        .chip.orange { background:rgba(251,146,60,0.15); color:var(--accent-orange); }
+        .chip.blue { background:rgba(96,165,250,0.15); color:var(--accent-blue); }
+        .chip.purple { background:rgba(167,139,250,0.15); color:var(--accent-lavender); }
+        .progress-bar { width:100px; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
+        .progress-fill { height:100%; border-radius:3px; transition:width 0.5s; }
+        .progress-fill.green { background:var(--accent-green); }
+        .progress-fill.orange { background:var(--accent-orange); }
+        .progress-fill.red { background:var(--accent-red); }
+        .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:24px; }
+        .timeline { padding:22px; }
+        .timeline-item { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+        .timeline-item:last-child { border-bottom:none; }
+        .timeline-icon { width:34px; height:34px; min-width:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.06); }
+        .timeline-icon i { width:16px; height:16px; }
+        .timeline-icon.in i { color:var(--accent-green); }
+        .timeline-icon.out i { color:var(--accent-orange); }
+        .timeline-icon.adj i { color:var(--accent-blue); }
+        .timeline-content h4 { font-size:0.85rem; font-weight:600; color:var(--text-primary); }
+        .timeline-content p { font-size:0.75rem; color:var(--text-muted); margin-top:2px; }
+        .alert-item { display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:rgba(248,113,113,0.06); border:1px solid rgba(248,113,113,0.15); margin-bottom:10px; transition:all 0.2s; }
+        .alert-item:hover { background:rgba(248,113,113,0.1); transform:translateX(3px); }
+        .alert-icon { width:34px; height:34px; border-radius:10px; background:rgba(248,113,113,0.15); display:flex; align-items:center; justify-content:center; color:var(--accent-red); }
+        .alert-icon i { width:16px; height:16px; }
+        .alert-text h4 { font-size:0.82rem; font-weight:600; }
+        .alert-text p { font-size:0.72rem; color:var(--text-muted); }
+        .alert-count { margin-left:auto; font-size:0.85rem; font-weight:700; color:var(--accent-red); }
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:12px; font-size:0.85rem; font-weight:600; cursor:pointer; transition:all 0.2s; border:none; font-family:inherit; }
+        .btn-primary { background:linear-gradient(135deg,var(--accent-purple),var(--accent-lavender)); color:#fff; box-shadow:0 4px 15px rgba(139,92,246,0.3); }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(139,92,246,0.4); }
+        .btn-ghost { background:var(--glass-bg); border:1px solid var(--glass-border); color:var(--text-secondary); }
+        .btn-ghost:hover { background:var(--glass-hover); color:var(--text-primary); }
+        .btn-danger { background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.3); color:var(--accent-red); }
+        .btn-danger:hover { background:rgba(248,113,113,0.25); }
+        .btn i { width:16px; height:16px; }
+        .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; gap:16px; flex-wrap:wrap; }
+        .page-header h2 { font-size:1.4rem; font-weight:700; }
+        .page-header p { font-size:0.82rem; color:var(--text-secondary); margin-top:4px; }
+        .page-header .actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+        /* DELETE BUTTON IN TABLE */
+        .icon-btn-sm {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.25);
+            color: var(--accent-red); cursor: pointer; display: inline-flex;
+            align-items: center; justify-content: center; transition: all 0.2s;
+            font-size: 14px;
+        }
+        .icon-btn-sm:hover { background: rgba(248,113,113,0.3); transform: scale(1.1); }
+        .icon-btn-sm i { width: 14px; height: 14px; }
+
+        /* MODAL */
+        #modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter:blur(5px); z-index:1000; align-items:center; justify-content:center; }
+        #modal-overlay.show { display:flex; }
+        .modal-box { padding:30px; width:480px; max-width:92%; max-height:85vh; overflow-y:auto; }
+        .modal-box h3 { font-size:1.1rem; font-weight:600; margin-bottom:20px; }
+        .field { margin-bottom:14px; }
+        .field label { font-size:0.8rem; color:var(--text-secondary); display:block; margin-bottom:5px; }
+        .field input, .field select { width:100%; padding:10px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--glass-border); color:var(--text-primary); font-size:0.85rem; outline:none; }
+        .field input:focus, .field select:focus { border-color:var(--accent-lavender); }
+        .field-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .item-row { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:8px; margin-bottom:8px; align-items:end; }
+        .item-row button { padding:9px 11px; border:none; border-radius:8px; background:rgba(248,113,113,0.2); color:var(--accent-red); cursor:pointer; font-size:0.85rem; }
+
+        /* TOAST */
+        .toast-container { position:fixed; top:20px; right:20px; z-index:2000; display:flex; flex-direction:column; gap:8px; }
+        .toast { background:rgba(26,26,46,0.95); color:#fff; padding:12px 18px; border-radius:10px; font-size:0.82rem; box-shadow:0 8px 30px rgba(0,0,0,0.4); animation:slideIn 0.3s ease; border-left:4px solid var(--accent-lavender); backdrop-filter:blur(10px); }
+        @keyframes slideIn { from{transform:translateX(100%);opacity:0;} to{transform:translateX(0);opacity:1;} }
+
+        /* FOOTER SIGNATURE */
+        .footer-sig { text-align:center; padding:22px 10px; margin-top:10px; }
+        .footer-sig span { font-family:'Georgia','Times New Roman',serif; font-size:15px; letter-spacing:3px; text-transform:lowercase; background:linear-gradient(90deg,#f8b4d9,#a5d8ff,#d0bfff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; font-weight:600; font-style:italic; }
+
+        /* TOGGLE */
+        .toggle {
+            width: 54px; height: 28px; border-radius: 14px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid var(--glass-border);
+            position: relative; cursor: pointer;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+            flex-shrink: 0;
+        }
+        .toggle::after {
+            content: ''; position: absolute; top: 2px; left: 2px;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .toggle.on {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-lavender));
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
+        }
+        .toggle.on::after { left: 28px; }
+
+        /* LIGHT MODE */
+        body.light { background:#e2e8f0; --text-primary:#0f172a; --text-secondary:#334155; --text-muted:#475569; --glass-bg:rgba(255,255,255,0.75); --glass-border:rgba(15,23,42,0.15); }
+        body.light .sidebar { background:#fff; }
+        body.light .toast { background:#fff; color:#0f172a; }
+        body.light .modal-box { background:#fff; }
+        body.light .field input, body.light .field select { background:#f1f5f9; color:#0f172a; }
+        body.light .toggle { background: rgba(15, 23, 42, 0.15); }
+        body.light .toggle.on { background: linear-gradient(135deg, var(--accent-purple), var(--accent-lavender)); }
+        body.light .item-row button { background: rgba(248,113,113,0.15); }
+        body.light .icon-btn-sm { background: rgba(248,113,113,0.15); }
+        select option { color:#0f172a; }
+
+        @media (max-width:1200px) { .stats-grid{grid-template-columns:repeat(2,1fr);} .charts-grid,.two-col{grid-template-columns:1fr;} }
+        @media (max-width:768px) { .sidebar{width:70px; padding:20px 10px;} .sidebar-brand .brand-text,.nav-item span,.nav-section-title,.user-info{display:none;} .main{margin-left:70px; padding:20px;} .stats-grid{grid-template-columns:1fr;} .topbar,.page-header{flex-direction:column; align-items:flex-start; gap:12px;} .topbar-actions,.page-header .actions{flex-wrap:wrap;} .search-box input{width:120px;} }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo"><i data-lucide="boxes"></i></div>
+            <div class="brand-text">
+                <h2>InventoryPulse</h2>
+                <span>Management</span>
+            </div>
+        </div>
+
+        <div class="nav-section-title">Main</div>
+        <div class="nav-item active" onclick="showScreen('dashboard', this)">
+            <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('products', this)">
+            <i data-lucide="package"></i><span>Products</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('categories', this)">
+            <i data-lucide="folder-tree"></i><span>Categories</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('stock', this)">
+            <i data-lucide="warehouse"></i><span>Stock Management</span>
+        </div>
+
+        <div class="nav-section-title">Operations</div>
+        <div class="nav-item" onclick="showScreen('suppliers', this)">
+            <i data-lucide="truck"></i><span>Suppliers</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('purchases', this)">
+            <i data-lucide="shopping-cart"></i><span>Purchases</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('sales', this)">
+            <i data-lucide="dollar-sign"></i><span>Sales</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('history', this)">
+            <i data-lucide="history"></i><span>Stock History</span>
+            <span class="badge" id="history-badge">0</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('reports', this)">
+            <i data-lucide="bar-chart-3"></i><span>Reports</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('settings', this)">
+            <i data-lucide="settings"></i><span>Settings</span>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-profile" onclick="showScreen('settings', document.querySelectorAll('.nav-item')[9])">
+                <div class="user-avatar">KA</div>
+                <div class="user-info">
+                    <h4>Komal Aslam</h4>
+                    <span>Administrator</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <!-- DASHBOARD -->
+        <div class="screen active" id="screen-dashboard">
+            <div class="topbar">
+                <div>
+                    <h1>Welcome back, Komal 👋</h1>
+                    <p class="subtitle">Here's what's happening with your inventory today</p>
+                </div>
+                <div class="topbar-actions">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" placeholder="Search products..." oninput="filterProducts(this.value)">
+                    </div>
+                    <div class="icon-btn" onclick="showScreen('history', document.querySelectorAll('.nav-item')[7])">
+                        <i data-lucide="bell"></i><span class="dot" id="bellDot"></span>
+                    </div>
+                    <div class="icon-btn" onclick="openAddProductModal()">
+                        <i data-lucide="plus"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="glass stat-card blue">
+                    <div class="stat-header"><div class="stat-icon"><i data-lucide="package"></i></div><div class="stat-trend up"><i data-lucide="trending-up"></i> Live</div></div>
+                    <div class="stat-value" id="stat-products">0</div>
+                    <div class="stat-label">Total Products</div>
+                </div>
+                <div class="glass stat-card green">
+                    <div class="stat-header"><div class="stat-icon"><i data-lucide="boxes"></i></div><div class="stat-trend up"><i data-lucide="trending-up"></i> Stock</div></div>
+                    <div class="stat-value" id="stat-stock">0</div>
+                    <div class="stat-label">Total Stock Units</div>
+                </div>
+                <div class="glass stat-card orange">
+                    <div class="stat-header"><div class="stat-icon"><i data-lucide="alert-triangle"></i></div><div class="stat-trend down"><i data-lucide="alert-circle"></i> Alert</div></div>
+                    <div class="stat-value" id="stat-low">0</div>
+                    <div class="stat-label">Low Stock Items</div>
+                </div>
+                <div class="glass stat-card purple">
+                    <div class="stat-header"><div class="stat-icon"><i data-lucide="dollar-sign"></i></div><div class="stat-trend up"><i data-lucide="trending-up"></i> Value</div></div>
+                    <div class="stat-value" id="stat-value">Rs. 0</div>
+                    <div class="stat-label">Inventory Value</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="glass chart-card">
+                    <div class="card-header">
+                        <h3>Inventory Overview</h3>
+                        <div class="actions">
+                            <button class="mini-btn active" onclick="updateChart('week', this)">Week</button>
+                            <button class="mini-btn" onclick="updateChart('month', this)">Month</button>
+                            <button class="mini-btn" onclick="updateChart('year', this)">Year</button>
+                        </div>
+                    </div>
+                    <div class="chart-container"><canvas id="mainChart"></canvas></div>
+                </div>
+                <div class="glass chart-card">
+                    <div class="card-header"><h3>Category Distribution</h3></div>
+                    <div class="chart-container"><canvas id="doughnutChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div class="glass" style="padding:22px;" id="lowStockCard">
+                    <div class="card-header">
+                        <h3>Low Stock Alerts</h3>
+                        <button class="mini-btn" onclick="showScreen('stock', document.querySelectorAll('.nav-item')[3])">View All</button>
+                    </div>
+                    <div id="low-stock-list"></div>
+                </div>
+                <div class="glass timeline">
+                    <div class="card-header">
+                        <h3>Recent Activity</h3>
+                        <button class="mini-btn" onclick="showScreen('history', document.querySelectorAll('.nav-item')[7])">View All</button>
+                    </div>
+                    <div id="activity-list"></div>
+                </div>
+            </div>
+
+            <div class="glass table-card">
+                <div class="card-header">
+                    <h3>Product Join Report (Product + Category + Supplier)</h3>
+                    <button class="mini-btn" onclick="showScreen('products', document.querySelectorAll('.nav-item')[1])">View All</button>
+                </div>
+                <table class="modern-table">
+                    <thead><tr><th>Product</th><th>Category</th><th>Supplier</th><th>Purchase</th><th>Selling</th><th>Qty</th><th>Status</th></tr></thead>
+                    <tbody id="dashboard-products-body"></tbody>
+                </table>
+            </div>
+
+            <div class="footer-sig"><span>komal aslam</span></div>
+        </div>
+
+        <!-- PRODUCTS -->
+        <div class="screen" id="screen-products">
+            <div class="page-header">
+                <div><h2>Products</h2><p>Manage your product inventory (Join: Product + Category + Supplier)</p></div>
+                <div class="actions">
+                    <div class="search-box"><input id="product-search" type="text" placeholder="Search products..." oninput="renderProductsTable(this.value)"></div>
+                    <button class="btn btn-ghost" onclick="exportTable('products-table-body','products')"><i data-lucide="download"></i> Export</button>
+                    <button class="btn btn-primary" onclick="openAddProductModal()"><i data-lucide="plus"></i> Add Product</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>Product</th><th>Category</th><th>Supplier</th><th>Purchase</th><th>Selling</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="products-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CATEGORIES -->
+        <div class="screen" id="screen-categories">
+            <div class="page-header">
+                <div><h2>Categories</h2><p>Organize your products into categories</p></div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="openAddCategoryModal()"><i data-lucide="plus"></i> Add Category</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>ID</th><th>Category Name</th><th>Description</th><th>Products</th><th>Actions</th></tr></thead>
+                    <tbody id="categories-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SUPPLIERS -->
+        <div class="screen" id="screen-suppliers">
+            <div class="page-header">
+                <div><h2>Suppliers</h2><p>Manage your product suppliers</p></div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="openAddSupplierModal()"><i data-lucide="plus"></i> Add Supplier</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>ID</th><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th><th>Products</th><th>Actions</th></tr></thead>
+                    <tbody id="suppliers-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- STOCK -->
+        <div class="screen" id="screen-stock">
+            <div class="page-header">
+                <div><h2>Stock Management</h2><p>View and adjust stock levels</p></div>
+                <div class="actions">
+                    <button class="btn btn-ghost" onclick="stockAction('IN')"><i data-lucide="arrow-down-to-line"></i> Stock IN</button>
+                    <button class="btn btn-ghost" onclick="stockAction('OUT')"><i data-lucide="arrow-up-from-line"></i> Stock OUT</button>
+                    <button class="btn btn-primary" onclick="stockAction('ADJUST')"><i data-lucide="sliders"></i> Adjust</button>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="glass stat-card blue"><div class="stat-header"><div class="stat-icon"><i data-lucide="package"></i></div></div><div class="stat-value" id="stock-in-count">0</div><div class="stat-label">In Stock</div></div>
+                <div class="glass stat-card orange"><div class="stat-header"><div class="stat-icon"><i data-lucide="alert-triangle"></i></div></div><div class="stat-value" id="stock-low-count">0</div><div class="stat-label">Low Stock</div></div>
+                <div class="glass stat-card purple"><div class="stat-header"><div class="stat-icon"><i data-lucide="x-circle"></i></div></div><div class="stat-value" id="stock-out-count">0</div><div class="stat-label">Out of Stock</div></div>
+                <div class="glass stat-card green"><div class="stat-header"><div class="stat-icon"><i data-lucide="trending-up"></i></div></div><div class="stat-value" id="stock-total-units">0</div><div class="stat-label">Total Units</div></div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>Product</th><th>Current Stock</th><th>Reorder Level</th><th>Status</th><th>Progress</th></tr></thead>
+                    <tbody id="stock-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PURCHASES -->
+        <div class="screen" id="screen-purchases">
+            <div class="page-header">
+                <div><h2>Purchases</h2><p>Purchase history (Join: Purchase + Supplier + Items)</p></div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="openAddPurchaseModal()"><i data-lucide="plus"></i> New Purchase</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>ID</th><th>Supplier</th><th>Date</th><th>Total</th><th>Status</th><th>Items</th><th>Actions</th></tr></thead>
+                    <tbody id="purchases-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SALES -->
+        <div class="screen" id="screen-sales">
+            <div class="page-header">
+                <div><h2>Sales</h2><p>Sales history (Join: Sale + Sale Items + Products)</p></div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="openAddSaleModal()"><i data-lucide="plus"></i> New Sale</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>ID</th><th>Customer</th><th>Date</th><th>Total</th><th>Items</th><th>Actions</th></tr></thead>
+                    <tbody id="sales-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="screen" id="screen-history">
+            <div class="page-header">
+                <div><h2>Stock History</h2><p>Track all stock movements</p></div>
+                <div class="actions">
+                    <button class="btn btn-ghost" onclick="exportTable('history-table-body','stock_movements')"><i data-lucide="download"></i> Export</button>
+                </div>
+            </div>
+            <div class="glass table-card">
+                <table class="modern-table">
+                    <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Quantity</th><th>Reference</th><th>Reason</th><th>Actions</th></tr></thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="screen" id="screen-reports">
+            <div class="page-header">
+                <div><h2>Reports & Analytics</h2><p>Inventory, Supplier, Sales, and Purchase reports</p></div>
+                <div class="actions">
+                    <button class="btn btn-ghost" onclick="exportReports()"><i data-lucide="download"></i> Export</button>
+                </div>
+            </div>
+            <div class="charts-grid">
+                <div class="glass chart-card">
+                    <div class="card-header"><h3>Sales Trend</h3></div>
+                    <div class="chart-container"><canvas id="salesChart"></canvas></div>
+                </div>
+                <div class="glass chart-card">
+                    <div class="card-header"><h3>Top Categories</h3></div>
+                    <div class="chart-container"><canvas id="topCatChart"></canvas></div>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="glass stat-card blue"><div class="stat-header"><div class="stat-icon"><i data-lucide="shopping-cart"></i></div></div><div class="stat-value" id="rep-sales">0</div><div class="stat-label">Total Sales</div></div>
+                <div class="glass stat-card green"><div class="stat-header"><div class="stat-icon"><i data-lucide="dollar-sign"></i></div></div><div class="stat-value" id="rep-revenue">Rs. 0</div><div class="stat-label">Total Revenue</div></div>
+                <div class="glass stat-card orange"><div class="stat-header"><div class="stat-icon"><i data-lucide="package"></i></div></div><div class="stat-value" id="rep-purchases">0</div><div class="stat-label">Total Purchases</div></div>
+                <div class="glass stat-card purple"><div class="stat-header"><div class="stat-icon"><i data-lucide="trending-up"></i></div></div><div class="stat-value" id="rep-expenditure">Rs. 0</div><div class="stat-label">Total Expenditure</div></div>
+            </div>
+            <div class="two-col">
+                <div class="glass table-card">
+                    <div class="card-header"><h3>Supplier Report</h3></div>
+                    <table class="modern-table">
+                        <thead><tr><th>ID</th><th>Supplier</th><th>Products</th><th>Purchases</th><th>Value</th></tr></thead>
+                        <tbody id="supplier-report-body"></tbody>
+                    </table>
+                </div>
+                <div class="glass table-card">
+                    <div class="card-header"><h3>Category Report</h3></div>
+                    <table class="modern-table">
+                        <thead><tr><th>ID</th><th>Category</th><th>Products</th><th>Stock Qty</th><th>Value</th></tr></thead>
+                        <tbody id="category-report-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="screen" id="screen-settings">
+            <div class="page-header"><div><h2>Settings</h2><p>Manage your application preferences</p></div></div>
+            <div class="glass" style="padding:30px;">
+                <h3 style="margin-bottom:20px;">Application Settings</h3>
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px; background:rgba(255,255,255,0.04); border-radius:14px;">
+                        <div>
+                            <h4 style="font-size:0.95rem; margin-bottom:4px;">🌙 Dark Mode</h4>
+                            <p style="font-size:0.78rem; color:var(--text-muted);" id="dark-text">Currently enabled</p>
+                        </div>
+                        <button class="toggle on" id="darkToggle" aria-label="Dark mode" onclick="toggleDark(this)"></button>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px; background:rgba(255,255,255,0.04); border-radius:14px;">
+                        <div>
+                            <h4 style="font-size:0.95rem; margin-bottom:4px;">🔔 Notifications</h4>
+                            <p style="font-size:0.78rem; color:var(--text-muted);" id="notify-text">Low stock alerts enabled</p>
+                        </div>
+                        <button class="toggle on" id="notifyToggle" aria-label="Notifications" onclick="toggleNotifications(this)"></button>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px; background:rgba(255,255,255,0.04); border-radius:14px;">
+                        <div>
+                            <h4 style="font-size:0.95rem; margin-bottom:4px;">📂 Data Source</h4>
+                            <p style="font-size:0.78rem; color:var(--text-muted);" id="datasource-text">Loading...</p>
+                        </div>
+                        <button class="btn btn-ghost" onclick="reloadData()">Reload JSON</button>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:18px 20px; background:rgba(248,113,113,0.06); border-radius:14px; border:1px solid rgba(248,113,113,0.15);">
+                        <div>
+                            <h4 style="font-size:0.95rem; margin-bottom:4px;">♻️ Reset Sample Data</h4>
+                            <p style="font-size:0.78rem; color:var(--text-muted);">Clear local changes and reload</p>
+                        </div>
+                        <button class="btn btn-danger" onclick="resetData()">Reset</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+    <div class="glass modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 id="modal-title" style="margin:0;">Modal Title</h3>
+            <div style="cursor:pointer; color:var(--text-muted);" onclick="closeModal()"><i data-lucide="x"></i></div>
+        </div>
+        <div id="modal-content"></div>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ============================================================
+   DATA (localStorage + JSON files)
+   ============================================================ */
+const demoData = {
+    categories: [
+        { category_id:1, category_name:"Electronic", description:"Electronic items" },
+        { category_id:2, category_name:"Books", description:"Books" },
+        { category_id:3, category_name:"Watches", description:"Watches" },
+        { category_id:4, category_name:"Rings", description:"Rings for girls" }
+    ],
+    suppliers: [
+        { supplier_id:1, supplier_name:"Ali Khan", contact_person:"Aslam", phone:"0312345678", email:"ali2@gmail.com", address:"Sahiwal" },
+        { supplier_id:2, supplier_name:"Ali", contact_person:"Aslam", phone:"03245678", email:"aslam3@gmail.com", address:"Sahiwal" },
+        { supplier_id:3, supplier_name:"Aslam", contact_person:"N/A", phone:"N/A", email:"N/A", address:"N/A" }
+    ],
+    products: [
+        { product_id:2, product_name:"flower", category_id:3, supplier_id:2, purchase_price:200, selling_price:100, quantity:15, reorder_level:4 },
+        { product_id:3, product_name:"Locket", category_id:1, supplier_id:2, purchase_price:20, selling_price:100, quantity:11, reorder_level:3 },
+        { product_id:4, product_name:"watches", category_id:2, supplier_id:1, purchase_price:100, selling_price:200, quantity:10, reorder_level:3 }
+    ],
+    purchases: [],
+    purchase_items: [],
+    sales: [],
+    sale_items: [],
+    stock_movements: [
+        { movement_id:1, product_id:2, movement_type:"ADJUSTMENT", quantity:-10, reference_id:null, movement_date:"2026-12-27 23:51:06", reason:"sales" },
+        { movement_id:2, product_id:2, movement_type:"ADJUSTMENT", quantity:5, reference_id:null, movement_date:"2026-12-28 00:33:23", reason:"restock" }
+    ]
+};
+
+let DATA = JSON.parse(JSON.stringify(demoData));
+let liveLoaded = false;
+
+/* ============================================================
+   PERSISTENCE (localStorage) – refresh-safe
+   ============================================================ */
+const STORE_KEY = 'inventorypulse-data-v2';
+
+function saveLocal() {
+    try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(DATA));
+    } catch (e) { console.warn("Could not save to localStorage", e); }
+}
+
+function loadLocal() {
+    try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && parsed.products) {
+                return parsed;
+            }
+        }
+    } catch (e) { console.warn("Could not load from localStorage", e); }
+    return null;
+}
+
+function clearLocal() {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+}
+
+/* ============================================================
+   LOAD JSON FILES (only if localStorage is empty)
+   ============================================================ */
+async function loadJSONFiles() {
+    // First, check localStorage
+    const local = loadLocal();
+    if (local) {
+        DATA = local;
+        liveLoaded = true;
+        document.getElementById('datasource-text').textContent = "💾 LocalStorage (refresh-safe)";
+        renderAll();
+        return;
+    }
+
+    // Otherwise load from JSON files
+    try {
+        const files = ["categories","suppliers","products","purchases","purchase_items","sales","sale_items","stock_movements"];
+        const loaded = {};
+        let anySuccess = false;
+        for (const f of files) {
+            const res = await fetch(`../data/${f}.json`);
+            if (res.ok) {
+                loaded[f] = await res.json();
+                anySuccess = true;
+            }
+        }
+        if (anySuccess && loaded.products && loaded.products.length) {
+            DATA = loaded;
+            liveLoaded = true;
+            document.getElementById('datasource-text').textContent = "📁 Live JSON files loaded ✅";
+            showToast("✅ Live JSON data loaded");
+        } else if (anySuccess) {
+            DATA = loaded;
+            liveLoaded = true;
+            document.getElementById('datasource-text').textContent = "📁 Live JSON files loaded (empty data)";
+        } else {
+            throw new Error("No JSON found");
+        }
+    } catch (e) {
+        DATA = JSON.parse(JSON.stringify(demoData));
+        liveLoaded = false;
+        document.getElementById('datasource-text').textContent = "🎨 Demo data (run Flask or HTTP server for live JSON)";
+        showToast("ℹ️ Using demo data");
+    }
+    saveLocal();
+    renderAll();
+}
+
+function reloadData() {
+    // Clear localStorage and reload from JSON
+    if (!confirm("Reload from JSON files? Any unsaved local changes will be lost.")) return;
+    clearLocal();
+    loadJSONFiles();
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmt(n) { return "Rs. " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 0 }); }
+function showToast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.textContent = msg;
+    document.getElementById("toastContainer").appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+function catName(id) {
+    const c = (DATA.categories||[]).find(c => c.category_id == id);
+    return c ? c.category_name : "Unknown";
+}
+function supName(id) {
+    const s = (DATA.suppliers||[]).find(s => s.supplier_id == id);
+    return s ? s.supplier_name : "Unknown";
+}
+function prodName(id) {
+    const p = (DATA.products||[]).find(p => p.product_id == id);
+    return p ? p.product_name : "Unknown";
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function showScreen(screenId, element) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screenId).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (element) element.classList.add('active');
+    window.lucide && lucide.createIcons();
+    if (screenId === 'products') renderProductsTable();
+    if (screenId === 'categories') renderCategoriesTable();
+    if (screenId === 'suppliers') renderSuppliersTable();
+    if (screenId === 'stock') renderStockTable();
+    if (screenId === 'purchases') renderPurchasesTable();
+    if (screenId === 'sales') renderSalesTable();
+    if (screenId === 'history') renderHistoryTable();
+    if (screenId === 'reports') renderReports();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================================================
+   RENDER ALL
+   ============================================================ */
+function renderAll() {
+    renderDashboard();
+    renderProductsTable();
+    renderCategoriesTable();
+    renderSuppliersTable();
+    renderStockTable();
+    renderPurchasesTable();
+    renderSalesTable();
+    renderHistoryTable();
+    renderReports();
+    updateBadge();
+    saveLocal();
+}
+
+function renderDashboard() {
+    const { products, categories, suppliers, purchases, sales, sale_items, stock_movements } = DATA;
+    const totalProducts = products.length;
+    const totalStock = products.reduce((s, p) => s + p.quantity, 0);
+    const lowStock = products.filter(p => p.quantity > 0 && p.quantity <= p.reorder_level);
+    const outStock = products.filter(p => p.quantity === 0);
+    const purchaseVal = products.reduce((s, p) => s + p.purchase_price * p.quantity, 0);
+    const sellVal = products.reduce((s, p) => s + p.selling_price * p.quantity, 0);
+
+    document.getElementById("stat-products").textContent = totalProducts;
+    document.getElementById("stat-stock").textContent = totalStock.toLocaleString();
+    document.getElementById("stat-low").textContent = lowStock.length + outStock.length;
+    document.getElementById("stat-value").textContent = fmt(sellVal);
+
+    const lowList = document.getElementById("low-stock-list");
+    const alerts = [...lowStock, ...outStock];
+    lowList.innerHTML = alerts.length ? alerts.map(p => `
+        <div class="alert-item">
+            <div class="alert-icon"><i data-lucide="alert-circle"></i></div>
+            <div class="alert-text">
+                <h4>${p.product_name}</h4>
+                <p>${p.quantity === 0 ? 'Out of stock' : 'Only ' + p.quantity + ' units left (Reorder: ' + p.reorder_level + ')'}</p>
+            </div>
+            <div class="alert-count">${p.quantity}</div>
+        </div>
+    `).join("") : `<p style="color:var(--text-muted); font-size:0.82rem;">✅ No low stock items.</p>`;
+
+    const actList = document.getElementById("activity-list");
+    const recent = (stock_movements||[]).slice(-5).reverse();
+    actList.innerHTML = recent.length ? recent.map(m => {
+        const cls = m.movement_type === "IN" ? "in" : (m.movement_type === "OUT" ? "out" : "adj");
+        const icon = m.movement_type === "IN" ? "arrow-down-to-line" : (m.movement_type === "OUT" ? "arrow-up-from-line" : "sliders-horizontal");
+        const pname = prodName(m.product_id);
+        const sign = m.quantity < 0 ? "" : "+";
+        return `
+            <div class="timeline-item">
+                <div class="timeline-icon ${cls}"><i data-lucide="${icon}"></i></div>
+                <div class="timeline-content">
+                    <h4>Stock ${m.movement_type} – ${pname}</h4>
+                    <p>${sign}${m.quantity} units • ${m.reason || "-"} • ${m.movement_date}</p>
+                </div>
+            </div>`;
+    }).join("") : `<p style="color:var(--text-muted); font-size:0.82rem;">No recent activity.</p>`;
+
+    const tbody = document.getElementById("dashboard-products-body");
+    tbody.innerHTML = products.slice(0, 5).map(p => {
+        const st = p.quantity === 0 ? "Out" : (p.quantity <= p.reorder_level ? "Low" : "In");
+        const stCls = st === "In" ? "green" : (st === "Low" ? "orange" : "red");
+        return `<tr>
+            <td><div class="product-cell"><div class="product-thumb">${p.product_name.charAt(0).toUpperCase()}</div><div><div class="name">${p.product_name}</div><div class="sub">ID: PRD-${String(p.product_id).padStart(3,'0')}</div></div></div></td>
+            <td><span class="chip purple">${catName(p.category_id)}</span></td>
+            <td>${supName(p.supplier_id)}</td>
+            <td>${fmt(p.purchase_price)}</td>
+            <td>${fmt(p.selling_price)}</td>
+            <td>${p.quantity}</td>
+            <td><span class="chip ${stCls}">${st} Stock</span></td>
+        </tr>`;
+    }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No products</td></tr>`;
+
+    renderCharts();
+    window.lucide && lucide.createIcons();
+}
+
+function updateBadge() {
+    document.getElementById("history-badge").textContent = (DATA.stock_movements||[]).length;
+}
+
+/* ============================================================
+   PRODUCTS TABLE (with delete)
+   ============================================================ */
+function renderProductsTable(filter = '') {
+    const tbody = document.getElementById('products-table-body');
+    if (!tbody) return;
+    const list = (DATA.products||[]).filter(p =>
+        !filter || p.product_name.toLowerCase().includes(filter.toLowerCase())
+    );
+    tbody.innerHTML = list.map(p => {
+        const st = p.quantity === 0 ? "Out of Stock" : (p.quantity <= p.reorder_level ? "Low Stock" : "In Stock");
+        const stCls = p.quantity === 0 ? "red" : (p.quantity <= p.reorder_level ? "orange" : "green");
+        return `
+            <tr>
+                <td><div class="product-cell"><div class="product-thumb">${p.product_name.charAt(0).toUpperCase()}</div><div><div class="name">${p.product_name}</div><div class="sub">ID: PRD-${String(p.product_id).padStart(3,'0')}</div></div></div></td>
+                <td><span class="chip purple">${catName(p.category_id)}</span></td>
+                <td>${supName(p.supplier_id)}</td>
+                <td>${fmt(p.purchase_price)}</td>
+                <td>${fmt(p.selling_price)}</td>
+                <td>${p.quantity}</td>
+                <td><span class="chip ${stCls}">${st}</span></td>
+                <td><button class="icon-btn-sm" onclick="deleteProduct(${p.product_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No products</td></tr>`;
+}
+
+function deleteProduct(id) {
+    const p = DATA.products.find(x => x.product_id === id);
+    if (!p) return;
+    // Check transaction history
+    const hasPurchase = (DATA.purchase_items||[]).some(pi => pi.product_id === id);
+    const hasSale = (DATA.sale_items||[]).some(si => si.product_id === id);
+    const hasMovement = (DATA.stock_movements||[]).some(m => m.product_id === id);
+    if (hasPurchase || hasSale || hasMovement) {
+        if (!confirm(`⚠️ Product "${p.product_name}" has transaction history.\n\nDeleting it will also remove related purchase/sale items and movements.\n\nContinue?`)) return;
+    } else {
+        if (!confirm(`Delete product "${p.product_name}"?`)) return;
+    }
+    DATA.products = DATA.products.filter(x => x.product_id !== id);
+    DATA.purchase_items = (DATA.purchase_items||[]).filter(pi => pi.product_id !== id);
+    DATA.sale_items = (DATA.sale_items||[]).filter(si => si.product_id !== id);
+    DATA.stock_movements = (DATA.stock_movements||[]).filter(m => m.product_id !== id);
+    renderAll();
+    showToast(`🗑️ Product deleted`);
+}
+
+/* ============================================================
+   CATEGORIES TABLE (with delete)
+   ============================================================ */
+function renderCategoriesTable() {
+    const tbody = document.getElementById('categories-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = (DATA.categories||[]).map(c => {
+        const pcount = (DATA.products||[]).filter(p => p.category_id === c.category_id).length;
+        return `
+            <tr>
+                <td>#${c.category_id}</td>
+                <td><span class="chip purple">${c.category_name}</span></td>
+                <td>${c.description}</td>
+                <td>${pcount}</td>
+                <td><button class="icon-btn-sm" onclick="deleteCategory(${c.category_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No categories</td></tr>`;
+}
+
+function deleteCategory(id) {
+    const c = DATA.categories.find(x => x.category_id === id);
+    if (!c) return;
+    const linked = (DATA.products||[]).filter(p => p.category_id === id);
+    if (linked.length) {
+        showToast(`❌ Cannot delete: ${linked.length} product(s) linked`);
+        return;
+    }
+    if (!confirm(`Delete category "${c.category_name}"?`)) return;
+    DATA.categories = DATA.categories.filter(x => x.category_id !== id);
+    renderAll();
+    showToast(`🗑️ Category deleted`);
+}
+
+/* ============================================================
+   SUPPLIERS TABLE (with delete)
+   ============================================================ */
+function renderSuppliersTable() {
+    const tbody = document.getElementById('suppliers-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = (DATA.suppliers||[]).map(s => {
+        const pcount = (DATA.products||[]).filter(p => p.supplier_id === s.supplier_id).length;
+        return `
+            <tr>
+                <td>#${s.supplier_id}</td>
+                <td><strong>${s.supplier_name}</strong></td>
+                <td>${s.contact_person || "-"}</td>
+                <td>${s.phone || "-"}</td>
+                <td>${s.email || "-"}</td>
+                <td>${pcount}</td>
+                <td><button class="icon-btn-sm" onclick="deleteSupplier(${s.supplier_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No suppliers</td></tr>`;
+}
+
+function deleteSupplier(id) {
+    const s = DATA.suppliers.find(x => x.supplier_id === id);
+    if (!s) return;
+    const linkedProd = (DATA.products||[]).filter(p => p.supplier_id === id);
+    const linkedPur = (DATA.purchases||[]).filter(p => p.supplier_id === id);
+    if (linkedProd.length || linkedPur.length) {
+        showToast(`❌ Cannot delete: ${linkedProd.length} product(s) and ${linkedPur.length} purchase(s) linked`);
+        return;
+    }
+    if (!confirm(`Delete supplier "${s.supplier_name}"?`)) return;
+    DATA.suppliers = DATA.suppliers.filter(x => x.supplier_id !== id);
+    renderAll();
+    showToast(`🗑️ Supplier deleted`);
+}
+
+/* ============================================================
+   STOCK TABLE
+   ============================================================ */
+function renderStockTable() {
+    const { products } = DATA;
+    const inStock = products.filter(p => p.quantity > p.reorder_level).length;
+    const low = products.filter(p => p.quantity > 0 && p.quantity <= p.reorder_level).length;
+    const out = products.filter(p => p.quantity === 0).length;
+    const total = products.reduce((s, p) => s + p.quantity, 0);
+    document.getElementById("stock-in-count").textContent = inStock;
+    document.getElementById("stock-low-count").textContent = low;
+    document.getElementById("stock-out-count").textContent = out;
+    document.getElementById("stock-total-units").textContent = total.toLocaleString();
+
+    const tbody = document.getElementById('stock-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = products.map(p => {
+        const pct = Math.min(100, (p.quantity / Math.max(1, p.reorder_level)) * 100);
+        const color = p.quantity <= 0 ? 'red' : p.quantity <= p.reorder_level ? 'orange' : 'green';
+        const status = p.quantity <= 0 ? 'Out of Stock' : p.quantity <= p.reorder_level ? 'Low Stock' : 'In Stock';
+        return `
+            <tr>
+                <td><strong>${p.product_name}</strong></td>
+                <td>${p.quantity}</td>
+                <td>${p.reorder_level}</td>
+                <td><span class="chip ${color === 'orange' ? 'orange' : color === 'red' ? 'red' : 'green'}">${status}</span></td>
+                <td><div class="progress-bar"><div class="progress-fill ${color}" style="width:${pct}%"></div></div></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No products</td></tr>`;
+}
+
+/* ============================================================
+   PURCHASES TABLE (with delete)
+   ============================================================ */
+function renderPurchasesTable() {
+    const tbody = document.getElementById('purchases-table-body');
+    if (!tbody) return;
+    const { purchases, purchase_items } = DATA;
+    tbody.innerHTML = (purchases||[]).map(p => {
+        const items = (purchase_items||[]).filter(pi => pi.purchase_id === p.purchase_id);
+        const itemsStr = items.map(pi => `${prodName(pi.product_id)} (${pi.quantity})`).join(", ") || "-";
+        return `
+            <tr>
+                <td>#${p.purchase_id}</td>
+                <td>${supName(p.supplier_id)}</td>
+                <td>${p.purchase_date}</td>
+                <td>${fmt(p.total_amount)}</td>
+                <td><span class="chip green">${p.status}</span></td>
+                <td>${itemsStr}</td>
+                <td><button class="icon-btn-sm" onclick="deletePurchase(${p.purchase_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No purchases</td></tr>`;
+}
+
+function deletePurchase(id) {
+    const pur = DATA.purchases.find(x => x.purchase_id === id);
+    if (!pur) return;
+    if (!confirm(`Delete purchase #${id}? Stock will be reversed.`)) return;
+    // Reverse stock for each item
+    const items = (DATA.purchase_items||[]).filter(pi => pi.purchase_id === id);
+    items.forEach(it => {
+        const prod = DATA.products.find(p => p.product_id === it.product_id);
+        if (prod) prod.quantity -= it.quantity;
+    });
+    DATA.purchases = DATA.purchases.filter(x => x.purchase_id !== id);
+    DATA.purchase_items = DATA.purchase_items.filter(pi => pi.purchase_id !== id);
+    // Remove related movements (IN with reference_id = id)
+    DATA.stock_movements = DATA.stock_movements.filter(m => !(m.reference_id === id && m.movement_type === "IN"));
+    renderAll();
+    showToast(`🗑️ Purchase deleted (stock reversed)`);
+}
+
+/* ============================================================
+   SALES TABLE (with delete)
+   ============================================================ */
+function renderSalesTable() {
+    const tbody = document.getElementById('sales-table-body');
+    if (!tbody) return;
+    const { sales, sale_items } = DATA;
+    tbody.innerHTML = (sales||[]).map(s => {
+        const items = (sale_items||[]).filter(si => si.sale_id === s.sale_id);
+        const itemsStr = items.map(si => `${prodName(si.product_id)} (${si.quantity})`).join(", ") || "-";
+        return `
+            <tr>
+                <td>#${s.sale_id}</td>
+                <td>${s.customer_name}</td>
+                <td>${s.sale_date}</td>
+                <td>${fmt(s.total_amount)}</td>
+                <td>${itemsStr}</td>
+                <td><button class="icon-btn-sm" onclick="deleteSale(${s.sale_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No sales</td></tr>`;
+}
+
+function deleteSale(id) {
+    const sale = DATA.sales.find(x => x.sale_id === id);
+    if (!sale) return;
+    if (!confirm(`Delete sale #${id}? Stock will be restored.`)) return;
+    // Restore stock
+    const items = (DATA.sale_items||[]).filter(si => si.sale_id === id);
+    items.forEach(it => {
+        const prod = DATA.products.find(p => p.product_id === it.product_id);
+        if (prod) prod.quantity += it.quantity;
+    });
+    DATA.sales = DATA.sales.filter(x => x.sale_id !== id);
+    DATA.sale_items = DATA.sale_items.filter(si => si.sale_id !== id);
+    DATA.stock_movements = DATA.stock_movements.filter(m => !(m.reference_id === id && m.movement_type === "OUT"));
+    renderAll();
+    showToast(`🗑️ Sale deleted (stock restored)`);
+}
+
+/* ============================================================
+   HISTORY TABLE (with delete)
+   ============================================================ */
+function renderHistoryTable() {
+    const tbody = document.getElementById('history-table-body');
+    if (!tbody) return;
+    const rows = [...(DATA.stock_movements||[])].reverse();
+    tbody.innerHTML = rows.map(h => {
+        const isOut = h.movement_type === "OUT" || h.quantity < 0;
+        return `
+            <tr>
+                <td>${h.movement_date}</td>
+                <td>${prodName(h.product_id)}</td>
+                <td><span class="chip ${h.movement_type === 'IN' ? 'green' : h.movement_type === 'OUT' ? 'orange' : 'blue'}">${h.movement_type}</span></td>
+                <td>${isOut ? '' : '+'}${h.quantity}</td>
+                <td>${h.reference_id ? 'REF-' + h.reference_id : '-'}</td>
+                <td>${h.reason || '-'}</td>
+                <td><button class="icon-btn-sm" onclick="deleteMovement(${h.movement_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+            </tr>`;
+    }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No movements</td></tr>`;
+}
+
+function deleteMovement(id) {
+    const m = DATA.stock_movements.find(x => x.movement_id === id);
+    if (!m) return;
+    if (!confirm(`Delete movement #${id}? (Stock will NOT be auto-adjusted)`)) return;
+    DATA.stock_movements = DATA.stock_movements.filter(x => x.movement_id !== id);
+    renderAll();
+    showToast(`🗑️ Movement record deleted`);
+}
+
+/* ============================================================
+   REPORTS
+   ============================================================ */
+function renderReports() {
+    const { products, categories, suppliers, purchases, sales } = DATA;
+    document.getElementById("rep-sales").textContent = (sales||[]).length;
+    document.getElementById("rep-revenue").textContent = fmt((sales||[]).reduce((s, x) => s + x.total_amount, 0));
+    document.getElementById("rep-purchases").textContent = (purchases||[]).length;
+    document.getElementById("rep-expenditure").textContent = fmt((purchases||[]).reduce((s, x) => s + x.total_amount, 0));
+
+    document.getElementById("supplier-report-body").innerHTML = (suppliers||[]).map(s => {
+        const pcount = products.filter(p => p.supplier_id === s.supplier_id).length;
+        const purs = (purchases||[]).filter(p => p.supplier_id === s.supplier_id);
+        const val = purs.reduce((sum, p) => sum + p.total_amount, 0);
+        return `<tr><td>#${s.supplier_id}</td><td><strong>${s.supplier_name}</strong></td><td>${pcount}</td><td>${purs.length}</td><td>${fmt(val)}</td></tr>`;
+    }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No suppliers</td></tr>`;
+
+    document.getElementById("category-report-body").innerHTML = (categories||[]).map(c => {
+        const prods = products.filter(p => p.category_id === c.category_id);
+        const qty = prods.reduce((s, p) => s + p.quantity, 0);
+        const val = prods.reduce((s, p) => s + p.selling_price * p.quantity, 0);
+        return `<tr><td>#${c.category_id}</td><td><strong>${c.category_name}</strong></td><td>${prods.length}</td><td>${qty}</td><td>${fmt(val)}</td></tr>`;
+    }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No categories</td></tr>`;
+
+    renderReportCharts();
+    window.lucide && lucide.createIcons();
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+let chMain, chDoughnut, chSales, chTopCat;
+const chartDefaults = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 10 } } }
+    }
+};
+
+function renderCharts() {
+    if (!window.Chart) return;
+    renderMainChart();
+    renderDoughnutChart();
+}
+
+function renderMainChart() {
+    const products = DATA.products || [];
+    const labels = products.map(p => p.product_name);
+    const stockIn = products.map(p => p.quantity);
+    const reorder = products.map(p => p.reorder_level);
+
+    if (chMain) chMain.destroy();
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 220);
+    grad.addColorStop(0, 'rgba(167,139,250,0.4)');
+    grad.addColorStop(1, 'rgba(167,139,250,0)');
+    chMain = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: 'Stock', data: stockIn, borderColor: '#a78bfa', backgroundColor: grad, borderWidth: 2, tension: 0.4, fill: true, pointBackgroundColor: '#a78bfa', pointBorderColor: '#1a1a2e', pointBorderWidth: 2, pointRadius: 4 },
+                { label: 'Reorder Level', data: reorder, borderColor: '#fb923c', borderWidth: 2, tension: 0.4, fill: false, pointBackgroundColor: '#fb923c', pointBorderColor: '#1a1a2e', pointBorderWidth: 2, pointRadius: 4 }
+            ]
+        },
+        options: { ...chartDefaults, plugins: { legend: { display: true, labels: { color: '#94a3b8', font: { size: 11 } } } } }
+    });
+}
+
+function renderDoughnutChart() {
+    const products = DATA.products || [];
+    const grouped = {};
+    products.forEach(p => {
+        const cname = catName(p.category_id);
+        grouped[cname] = (grouped[cname] || 0) + p.quantity;
+    });
+    const labels = Object.keys(grouped);
+    const values = Object.values(grouped);
+    const colors = ['#a78bfa','#34d399','#fb923c','#60a5fa','#fbbf24','#f87171'];
+
+    if (chDoughnut) chDoughnut.destroy();
+    chDoughnut = new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: colors.slice(0, labels.length), borderWidth: 0, hoverOffset: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } } } }
+    });
+}
+
+function updateChart(period, button) {
+    button.parentElement.querySelectorAll('.mini-btn').forEach(b => b.classList.remove('active'));
+    button.classList.add('active');
+    if (!chMain) return;
+    const products = DATA.products || [];
+    chMain.data.labels = products.map(p => p.product_name);
+    chMain.data.datasets[0].data = products.map(p => p.quantity);
+    chMain.data.datasets[1].data = products.map(p => p.reorder_level);
+    chMain.update();
+}
+
+function renderReportCharts() {
+    if (!window.Chart) return;
+    const sales = DATA.sales || [];
+    const grouped = {};
+    sales.forEach(s => {
+        const m = (s.sale_date || "").slice(0, 7);
+        if (m) grouped[m] = (grouped[m] || 0) + s.total_amount;
+    });
+    const labels = Object.keys(grouped).sort();
+    const values = labels.map(l => grouped[l]);
+
+    if (chSales) chSales.destroy();
+    chSales = new Chart(document.getElementById('salesChart'), {
+        type: 'bar',
+        data: { labels: labels.length ? labels : ['No Sales'], datasets: [{ data: labels.length ? values : [0], backgroundColor: 'rgba(167,139,250,0.6)', borderRadius: 8, borderSkipped: false }] },
+        options: chartDefaults
+    });
+
+    const products = DATA.products || [];
+    const catGroup = {};
+    products.forEach(p => {
+        const c = catName(p.category_id);
+        catGroup[c] = (catGroup[c] || 0) + p.selling_price * p.quantity;
+    });
+    const cLabels = Object.keys(catGroup);
+    const cValues = Object.values(catGroup);
+    if (chTopCat) chTopCat.destroy();
+    chTopCat = new Chart(document.getElementById('topCatChart'), {
+        type: 'bar',
+        data: { labels: cLabels.length ? cLabels : ['No Data'], datasets: [{ data: cLabels.length ? cValues : [0], backgroundColor: ['#a78bfa','#34d399','#fb923c','#60a5fa','#fbbf24'], borderRadius: 8, borderSkipped: false }] },
+        options: { ...chartDefaults, indexAxis: 'y' }
+    });
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+function filterProducts(value) {
+    if (document.getElementById('screen-dashboard').classList.contains('active')) {
+        showScreen('products', document.querySelectorAll('.nav-item')[1]);
+    }
+    renderProductsTable(value);
+    const box = document.getElementById('product-search');
+    if (box) box.value = value;
+}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+function openModal(title, content) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-content').innerHTML = content;
+    document.getElementById('modal-overlay').classList.add('show');
+    window.lucide && lucide.createIcons();
+}
+function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('show');
+}
+
+/* ============================================================
+   ADD PRODUCT
+   ============================================================ */
+function openAddProductModal() {
+    openModal('Add Product', `
+        <div class="field"><label>Product Name</label><input id="new-product-name" type="text" placeholder="e.g. Chair"></div>
+        <div class="field"><label>Category</label><select id="new-product-category">${(DATA.categories||[]).map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join('')}</select></div>
+        <div class="field"><label>Supplier</label><select id="new-product-supplier">${(DATA.suppliers||[]).map(s => `<option value="${s.supplier_id}">${s.supplier_name}</option>`).join('')}</select></div>
+        <div class="field-row">
+            <div class="field"><label>Purchase Price</label><input id="new-product-purchase" type="number" value="1000"></div>
+            <div class="field"><label>Selling Price</label><input id="new-product-selling" type="number" value="1500"></div>
+        </div>
+        <div class="field-row">
+            <div class="field"><label>Initial Stock</label><input id="new-product-stock" type="number" value="10"></div>
+            <div class="field"><label>Reorder Level</label><input id="new-product-reorder" type="number" value="5"></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="addProduct()">Add Product</button>
+    `);
+}
+
+async function addProduct() {
+    const name = document.getElementById('new-product-name').value.trim();
+    if (!name) { showToast("❌ Please enter product name"); return; }
+    const payload = {
+        product_name: name,
+        category_id: parseInt(document.getElementById('new-product-category').value),
+        supplier_id: parseInt(document.getElementById('new-product-supplier').value),
+        purchase_price: parseFloat(document.getElementById('new-product-purchase').value) || 0,
+        selling_price: parseFloat(document.getElementById('new-product-selling').value) || 0,
+        quantity: parseInt(document.getElementById('new-product-stock').value) || 0,
+        reorder_level: parseInt(document.getElementById('new-product-reorder').value) || 5
+    };
+    try {
+        const res = await fetch('/api/products', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast("✅ Product added");
+        closeModal();
+        clearLocal(); // Force reload from JSON after Flask save
+        await loadJSONFiles();
+    } catch (e) {
+        const newId = Math.max(0, ...(DATA.products||[]).map(p=>p.product_id)) + 1;
+        DATA.products.push({ product_id: newId, ...payload, created_at: new Date().toISOString().slice(0,19).replace('T',' ') });
+        renderAll(); closeModal();
+        showToast("✅ Product added (local only – saved to localStorage)");
+    }
+}
+
+/* ============================================================
+   ADD CATEGORY
+   ============================================================ */
+function openAddCategoryModal() {
+    openModal('Add Category', `
+        <div class="field"><label>Category Name</label><input id="new-category-name" type="text" placeholder="e.g. Furniture"></div>
+        <div class="field"><label>Description</label><input id="new-category-desc" type="text" placeholder="e.g. Home furniture"></div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="addCategory()">Add Category</button>
+    `);
+}
+async function addCategory() {
+    const name = document.getElementById('new-category-name').value.trim();
+    if (!name) { showToast("❌ Name required"); return; }
+    const payload = { category_name: name, description: document.getElementById('new-category-desc').value.trim() };
+    try {
+        const res = await fetch('/api/categories', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast("✅ Category added");
+        closeModal();
+        clearLocal();
+        await loadJSONFiles();
+    } catch (e) {
+        const newId = Math.max(0, ...(DATA.categories||[]).map(c=>c.category_id)) + 1;
+        DATA.categories.push({ category_id: newId, ...payload });
+        renderAll(); closeModal();
+        showToast("✅ Category added (local only)");
+    }
+}
+
+/* ============================================================
+   ADD SUPPLIER
+   ============================================================ */
+function openAddSupplierModal() {
+    openModal('Add Supplier', `
+        <div class="field"><label>Supplier Name</label><input id="new-supplier-name" type="text"></div>
+        <div class="field"><label>Contact Person</label><input id="new-supplier-contact" type="text"></div>
+        <div class="field-row">
+            <div class="field"><label>Phone</label><input id="new-supplier-phone" type="text"></div>
+            <div class="field"><label>Email</label><input id="new-supplier-email" type="email"></div>
+        </div>
+        <div class="field"><label>Address</label><input id="new-supplier-address" type="text"></div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="addSupplier()">Add Supplier</button>
+    `);
+}
+async function addSupplier() {
+    const name = document.getElementById('new-supplier-name').value.trim();
+    if (!name) { showToast("❌ Name required"); return; }
+    const payload = {
+        supplier_name: name,
+        contact_person: document.getElementById('new-supplier-contact').value.trim(),
+        phone: document.getElementById('new-supplier-phone').value.trim(),
+        email: document.getElementById('new-supplier-email').value.trim(),
+        address: document.getElementById('new-supplier-address').value.trim()
+    };
+    try {
+        const res = await fetch('/api/suppliers', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast("✅ Supplier added");
+        closeModal();
+        clearLocal();
+        await loadJSONFiles();
+    } catch (e) {
+        const newId = Math.max(0, ...(DATA.suppliers||[]).map(s=>s.supplier_id)) + 1;
+        DATA.suppliers.push({ supplier_id: newId, ...payload });
+        renderAll(); closeModal();
+        showToast("✅ Supplier added (local only)");
+    }
+}
+
+/* ============================================================
+   STOCK ACTIONS
+   ============================================================ */
+function stockAction(type) {
+    openModal(`Stock ${type}`, `
+        <div class="field"><label>Product</label>
+            <select id="stock-product">${(DATA.products||[]).map(p => `<option value="${p.product_id}">${p.product_name} (Stock: ${p.quantity})</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Quantity</label><input id="stock-qty" type="number" value="1"></div>
+        <div class="field"><label>Reason</label><input id="stock-reason" type="text" placeholder="e.g., Purchase, Sale, Damaged"></div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="applyStockAction('${type}')">Confirm ${type}</button>
+    `);
+}
+async function applyStockAction(type) {
+    const pid = parseInt(document.getElementById('stock-product').value);
+    const qty = parseInt(document.getElementById('stock-qty').value);
+    const reason = document.getElementById('stock-reason').value.trim() || `${type} action`;
+    const product = (DATA.products||[]).find(p => p.product_id === pid);
+    if (!product) return;
+
+    let newQty = product.quantity;
+    if (type === 'IN') newQty += qty;
+    else if (type === 'OUT') {
+        if (product.quantity < qty) { showToast(`❌ Insufficient stock! Available: ${product.quantity}`); return; }
+        newQty -= qty;
+    } else if (type === 'ADJUST') newQty = Math.max(0, product.quantity + qty);
+
+    try {
+        const res = await fetch('/api/stock/adjust', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ product_id: pid, new_quantity: newQty, reason }) });
+        if (!res.ok) throw new Error("Failed");
+        showToast(`✅ Stock ${type} applied`);
+        closeModal();
+        clearLocal();
+        await loadJSONFiles();
+    } catch (e) {
+        product.quantity = newQty;
+        const newId = Math.max(0, ...(DATA.stock_movements||[]).map(m=>m.movement_id)) + 1;
+        DATA.stock_movements.push({
+            movement_id: newId, product_id: pid,
+            movement_type: type === 'ADJUST' ? 'ADJUSTMENT' : type,
+            quantity: qty, reference_id: null,
+            movement_date: new Date().toISOString().slice(0,19).replace('T',' '),
+            reason
+        });
+        renderAll(); closeModal();
+        showToast(`✅ Stock ${type} applied (local only)`);
+    }
+}
+
+/* ============================================================
+   PURCHASE MODAL (Multi-item)
+   ============================================================ */
+function openAddPurchaseModal() {
+    if (!(DATA.suppliers||[]).length || !(DATA.products||[]).length) {
+        showToast("❌ Add at least 1 supplier and 1 product first");
+        return;
+    }
+    openModal('New Purchase', `
+        <div class="field"><label>Supplier</label>
+            <select id="pur-supplier">${(DATA.suppliers||[]).map(s => `<option value="${s.supplier_id}">${s.supplier_name}</option>`).join('')}</select>
+        </div>
+        <div id="pur-items"></div>
+        <button class="btn btn-ghost" style="margin-bottom:12px;" onclick="addPurchaseItemRow()">+ Add Item</button>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="submitPurchase()">Create Purchase</button>
+    `);
+    addPurchaseItemRow();
+}
+function addPurchaseItemRow() {
+    const wrap = document.getElementById('pur-items');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+        <div class="field" style="margin:0;"><label>Product</label>
+            <select class="item-prod">${(DATA.products||[]).map(p => `<option value="${p.product_id}">${p.product_name}</option>`).join('')}</select>
+        </div>
+        <div class="field" style="margin:0;"><label>Qty</label><input class="item-qty" type="number" value="1"></div>
+        <div class="field" style="margin:0;"><label>Unit Cost</label><input class="item-cost" type="number" value="100"></div>
+        <button onclick="this.parentElement.remove()">✕</button>
+    `;
+    wrap.appendChild(row);
+}
+async function submitPurchase() {
+    const items = [];
+    document.querySelectorAll('#pur-items .item-row').forEach(row => {
+        items.push({
+            product_id: parseInt(row.querySelector('.item-prod').value),
+            quantity: parseInt(row.querySelector('.item-qty').value),
+            unit_cost: parseFloat(row.querySelector('.item-cost').value)
+        });
+    });
+    if (!items.length) { showToast("❌ Add at least one item"); return; }
+    const supplier_id = parseInt(document.getElementById('pur-supplier').value);
+    try {
+        const res = await fetch('/api/purchases', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ supplier_id, items }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast(`✅ Purchase created (ID ${data.purchase_id})`);
+        closeModal();
+        clearLocal();
+        await loadJSONFiles();
+    } catch (e) {
+        const newPid = Math.max(0, ...(DATA.purchases||[]).map(p=>p.purchase_id)) + 1;
+        const total = items.reduce((s, it) => s + it.quantity * it.unit_cost, 0);
+        const now = new Date().toISOString().slice(0,19).replace('T',' ');
+        DATA.purchases.push({ purchase_id: newPid, supplier_id, purchase_date: now, total_amount: total, status:"Confirmed" });
+        items.forEach(it => {
+            const newItemId = Math.max(0, ...(DATA.purchase_items||[]).map(x=>x.purchase_item_id)) + 1;
+            DATA.purchase_items.push({ purchase_item_id: newItemId, purchase_id: newPid, product_id: it.product_id, quantity: it.quantity, unit_cost: it.unit_cost, subtotal: it.quantity*it.unit_cost });
+            const prod = DATA.products.find(p => p.product_id === it.product_id);
+            if (prod) prod.quantity += it.quantity;
+            const newMid = Math.max(0, ...(DATA.stock_movements||[]).map(x=>x.movement_id)) + 1;
+            DATA.stock_movements.push({ movement_id: newMid, product_id: it.product_id, movement_type:"IN", quantity: it.quantity, reference_id: newPid, movement_date: now, reason:`Purchase #${newPid}` });
+        });
+        renderAll(); closeModal();
+        showToast(`✅ Purchase created (local only)`);
+    }
+}
+
+/* ============================================================
+   SALE MODAL (Multi-item)
+   ============================================================ */
+function openAddSaleModal() {
+    if (!(DATA.products||[]).length) {
+        showToast("❌ Add at least 1 product first");
+        return;
+    }
+    openModal('New Sale', `
+        <div class="field"><label>Customer Name</label><input id="sale-customer" type="text" placeholder="e.g. Ahmed Ali"></div>
+        <div id="sale-items"></div>
+        <button class="btn btn-ghost" style="margin-bottom:12px;" onclick="addSaleItemRow()">+ Add Item</button>
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="submitSale()">Create Sale</button>
+    `);
+    addSaleItemRow();
+}
+function addSaleItemRow() {
+    const wrap = document.getElementById('sale-items');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+        <div class="field" style="margin:0;"><label>Product</label>
+            <select class="item-prod">${(DATA.products||[]).map(p => `<option value="${p.product_id}">${p.product_name} (Qty:${p.quantity})</option>`).join('')}</select>
+        </div>
+        <div class="field" style="margin:0;"><label>Qty</label><input class="item-qty" type="number" value="1"></div>
+        <div class="field" style="margin:0;"><label>Unit Price</label><input class="item-price" type="number" value="100"></div>
+        <button onclick="this.parentElement.remove()">✕</button>
+    `;
+    wrap.appendChild(row);
+}
+async function submitSale() {
+    const customer = document.getElementById('sale-customer').value.trim();
+    if (!customer) { showToast("❌ Customer name required"); return; }
+    const items = [];
+    document.querySelectorAll('#sale-items .item-row').forEach(row => {
+        items.push({
+            product_id: parseInt(row.querySelector('.item-prod').value),
+            quantity: parseInt(row.querySelector('.item-qty').value),
+            unit_price: parseFloat(row.querySelector('.item-price').value)
+        });
+    });
+    if (!items.length) { showToast("❌ Add at least one item"); return; }
+    try {
+        const res = await fetch('/api/sales', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ customer_name: customer, items }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast(`✅ Sale created (ID ${data.sale_id})`);
+        closeModal();
+        clearLocal();
+        await loadJSONFiles();
+    } catch (e) {
+        for (const it of items) {
+            const prod = DATA.products.find(p => p.product_id === it.product_id);
+            if (!prod) { showToast("❌ Product not found"); return; }
+            if (prod.quantity < it.quantity) { showToast(`❌ Insufficient stock: ${prod.product_name}`); return; }
+        }
+        const newSid = Math.max(0, ...(DATA.sales||[]).map(s=>s.sale_id)) + 1;
+        const total = items.reduce((s, it) => s + it.quantity * it.unit_price, 0);
+        const now = new Date().toISOString().slice(0,19).replace('T',' ');
+        DATA.sales.push({ sale_id: newSid, customer_name: customer, sale_date: now, total_amount: total });
+        items.forEach(it => {
+            const newItemId = Math.max(0, ...(DATA.sale_items||[]).map(x=>x.sale_item_id)) + 1;
+            DATA.sale_items.push({ sale_item_id: newItemId, sale_id: newSid, product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price, subtotal: it.quantity*it.unit_price });
+            const prod = DATA.products.find(p => p.product_id === it.product_id);
+            if (prod) prod.quantity -= it.quantity;
+            const newMid = Math.max(0, ...(DATA.stock_movements||[]).map(x=>x.movement_id)) + 1;
+            DATA.stock_movements.push({ movement_id: newMid, product_id: it.product_id, movement_type:"OUT", quantity: it.quantity, reference_id: newSid, movement_date: now, reason:`Sale #${newSid}` });
+        });
+        renderAll(); closeModal();
+        showToast(`✅ Sale created (local only)`);
+    }
+}
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+function exportTable(tbodyId, name) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const table = tbody.closest('table');
+    let csv = "";
+    table.querySelectorAll('tr').forEach(row => {
+        const cells = Array.from(row.querySelectorAll('th,td')).map(c => `"${c.textContent.trim().replace(/"/g,'""')}"`);
+        csv += cells.join(",") + "\n";
+    });
+    downloadCSV(csv, `${name}_${new Date().toISOString().slice(0,10)}.csv`);
+    showToast(`✅ Exported ${name}.csv`);
+}
+function exportReports() {
+    const csv = `Report,Value\nTotal Sales,${(DATA.sales||[]).length}\nTotal Revenue,${(DATA.sales||[]).reduce((s,x)=>s+x.total_amount,0)}\nTotal Purchases,${(DATA.purchases||[]).length}\nTotal Expenditure,${(DATA.purchases||[]).reduce((s,x)=>s+x.total_amount,0)}`;
+    downloadCSV(csv, 'reports.csv');
+    showToast("✅ Reports exported");
+}
+function downloadCSV(content, filename) {
+    const blob = new Blob([content], { type:'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   THEME + NOTIFICATIONS TOGGLE
+   ============================================================ */
+function toggleDark(button) {
+    const on = button.classList.toggle('on');
+    document.body.classList.toggle('light', !on);
+    const txt = document.getElementById('dark-text');
+    if (txt) txt.textContent = on ? 'Currently enabled' : 'Currently disabled';
+    localStorage.setItem('invpulse-dark', on ? '1' : '0');
+}
+
+function toggleNotifications(button) {
+    const on = button.classList.toggle('on');
+    const txt = document.getElementById('notify-text');
+    if (txt) txt.textContent = on ? 'Low stock alerts enabled' : 'Low stock alerts disabled';
+    localStorage.setItem('invpulse-notify', on ? '1' : '0');
+
+    const lowCard = document.getElementById('lowStockCard');
+    if (lowCard) lowCard.style.display = on ? '' : 'none';
+    const dot = document.getElementById('bellDot');
+    if (dot) dot.style.display = on ? '' : 'none';
+    const badge = document.getElementById('history-badge');
+    if (badge) badge.style.display = on ? '' : 'none';
+}
+
+/* ============================================================
+   RESET DATA
+   ============================================================ */
+function resetData() {
+    if (!confirm('Delete ALL your local changes and reload sample data?')) return;
+    clearLocal();
+    try {
+        localStorage.removeItem('invpulse-dark');
+        localStorage.removeItem('invpulse-notify');
+    } catch (e) {}
+    location.reload();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+    window.lucide && lucide.createIcons();
+
+    const savedDark = localStorage.getItem('invpulse-dark');
+    if (savedDark === '0') {
+        document.body.classList.add('light');
+        document.getElementById('darkToggle')?.classList.remove('on');
+        const dt = document.getElementById('dark-text');
+        if (dt) dt.textContent = 'Currently disabled';
+    }
+
+    const savedNotify = localStorage.getItem('invpulse-notify');
+    if (savedNotify === '0') {
+        document.getElementById('notifyToggle')?.classList.remove('on');
+        const nt = document.getElementById('notify-text');
+        if (nt) nt.textContent = 'Low stock alerts disabled';
+        const lowCard = document.getElementById('lowStockCard');
+        if (lowCard) lowCard.style.display = 'none';
+        const dot = document.getElementById('bellDot');
+        if (dot) dot.style.display = 'none';
+        const badge = document.getElementById('history-badge');
+        if (badge) badge.style.display = 'none';
+    }
+
+    loadJSONFiles();
+    // No auto-refresh — data is now persisted in localStorage
+});
+</script>
+</body>
+</html>

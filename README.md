@@ -258,7 +258,7 @@ Unit Price: 19
 
 ### Web dashboard
 
-![Web dashboard](assets/Screenshot/Web%20Dashboard.png)
+![Web dashboard](assets/Screenshot/web dashboard.png)
 
 ## 12. Testing and Test Results
 

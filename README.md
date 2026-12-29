@@ -256,10 +256,6 @@ Unit Price: 19
 
 ![categories.json contents](assets/Screenshot/Jason.png)
 
-### Web dashboard
-
-![Web dashboard](assets/Screenshot/web dashboard.png)
-
 ## 12. Testing and Test Results
 
 15 automated tests; full output in [tests/test_results.txt](tests/test_results.txt).

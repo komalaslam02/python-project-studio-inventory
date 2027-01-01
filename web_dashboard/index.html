@@ -159,16 +159,23 @@
         .page-header p { font-size:0.82rem; color:var(--text-secondary); margin-top:4px; }
         .page-header .actions { display:flex; gap:10px; flex-wrap:wrap; }
 
-        /* DELETE BUTTON IN TABLE */
+        /* DELETE BUTTON – RED ROUND TRASH ICON */
         .icon-btn-sm {
-            width: 32px; height: 32px; border-radius: 8px;
-            background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.25);
-            color: var(--accent-red); cursor: pointer; display: inline-flex;
-            align-items: center; justify-content: center; transition: all 0.2s;
-            font-size: 14px;
+            width: 34px; height: 34px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff6b4a, #d92d20);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff; cursor: pointer; display: inline-flex;
+            align-items: center; justify-content: center;
+            transition: all 0.2s; box-shadow: 0 4px 10px rgba(217,45,32,0.45);
+            padding: 0;
         }
-        .icon-btn-sm:hover { background: rgba(248,113,113,0.3); transform: scale(1.1); }
-        .icon-btn-sm i { width: 14px; height: 14px; }
+        .icon-btn-sm:hover {
+            transform: scale(1.12);
+            box-shadow: 0 6px 15px rgba(217,45,32,0.65);
+        }
+        .icon-btn-sm svg {
+            width: 16px; height: 16px; display: block;
+        }
 
         /* MODAL */
         #modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter:blur(5px); z-index:1000; align-items:center; justify-content:center; }
@@ -222,7 +229,7 @@
         body.light .toggle { background: rgba(15, 23, 42, 0.15); }
         body.light .toggle.on { background: linear-gradient(135deg, var(--accent-purple), var(--accent-lavender)); }
         body.light .item-row button { background: rgba(248,113,113,0.15); }
-        body.light .icon-btn-sm { background: rgba(248,113,113,0.15); }
+        body.light .icon-btn-sm { background: radial-gradient(circle at 30% 30%, #ff6b4a, #d92d20); }
         select option { color:#0f172a; }
 
         @media (max-width:1200px) { .stats-grid{grid-template-columns:repeat(2,1fr);} .charts-grid,.two-col{grid-template-columns:1fr;} }
@@ -609,6 +616,19 @@
 
 <script>
 /* ============================================================
+   RED ROUND TRASH ICON (SVG Helper – no external image needed)
+   ============================================================ */
+function trashIconSVG() {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+    </svg>`;
+}
+
+/* ============================================================
    DATA (localStorage + JSON files)
    ============================================================ */
 const demoData = {
@@ -852,7 +872,7 @@ function updateBadge() {
 }
 
 /* ============================================================
-   PRODUCTS TABLE (with delete)
+   PRODUCTS TABLE (with red trash icon)
    ============================================================ */
 function renderProductsTable(filter = '') {
     const tbody = document.getElementById('products-table-body');
@@ -872,7 +892,7 @@ function renderProductsTable(filter = '') {
                 <td>${fmt(p.selling_price)}</td>
                 <td>${p.quantity}</td>
                 <td><span class="chip ${stCls}">${st}</span></td>
-                <td><button class="icon-btn-sm" onclick="deleteProduct(${p.product_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deleteProduct(${p.product_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No products</td></tr>`;
 }
@@ -898,7 +918,7 @@ function deleteProduct(id) {
 }
 
 /* ============================================================
-   CATEGORIES TABLE (with delete)
+   CATEGORIES TABLE (with red trash icon)
    ============================================================ */
 function renderCategoriesTable() {
     const tbody = document.getElementById('categories-table-body');
@@ -911,7 +931,7 @@ function renderCategoriesTable() {
                 <td><span class="chip purple">${c.category_name}</span></td>
                 <td>${c.description}</td>
                 <td>${pcount}</td>
-                <td><button class="icon-btn-sm" onclick="deleteCategory(${c.category_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deleteCategory(${c.category_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No categories</td></tr>`;
 }
@@ -931,7 +951,7 @@ function deleteCategory(id) {
 }
 
 /* ============================================================
-   SUPPLIERS TABLE (with delete)
+   SUPPLIERS TABLE (with red trash icon)
    ============================================================ */
 function renderSuppliersTable() {
     const tbody = document.getElementById('suppliers-table-body');
@@ -946,7 +966,7 @@ function renderSuppliersTable() {
                 <td>${s.phone || "-"}</td>
                 <td>${s.email || "-"}</td>
                 <td>${pcount}</td>
-                <td><button class="icon-btn-sm" onclick="deleteSupplier(${s.supplier_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deleteSupplier(${s.supplier_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No suppliers</td></tr>`;
 }
@@ -998,7 +1018,7 @@ function renderStockTable() {
 }
 
 /* ============================================================
-   PURCHASES TABLE (with delete)
+   PURCHASES TABLE (with red trash icon)
    ============================================================ */
 function renderPurchasesTable() {
     const tbody = document.getElementById('purchases-table-body');
@@ -1015,7 +1035,7 @@ function renderPurchasesTable() {
                 <td>${fmt(p.total_amount)}</td>
                 <td><span class="chip green">${p.status}</span></td>
                 <td>${itemsStr}</td>
-                <td><button class="icon-btn-sm" onclick="deletePurchase(${p.purchase_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deletePurchase(${p.purchase_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No purchases</td></tr>`;
 }
@@ -1039,7 +1059,7 @@ function deletePurchase(id) {
 }
 
 /* ============================================================
-   SALES TABLE (with delete)
+   SALES TABLE (with red trash icon)
    ============================================================ */
 function renderSalesTable() {
     const tbody = document.getElementById('sales-table-body');
@@ -1055,7 +1075,7 @@ function renderSalesTable() {
                 <td>${s.sale_date}</td>
                 <td>${fmt(s.total_amount)}</td>
                 <td>${itemsStr}</td>
-                <td><button class="icon-btn-sm" onclick="deleteSale(${s.sale_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deleteSale(${s.sale_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No sales</td></tr>`;
 }
@@ -1078,7 +1098,7 @@ function deleteSale(id) {
 }
 
 /* ============================================================
-   HISTORY TABLE (with delete)
+   HISTORY TABLE (with red trash icon)
    ============================================================ */
 function renderHistoryTable() {
     const tbody = document.getElementById('history-table-body');
@@ -1094,7 +1114,7 @@ function renderHistoryTable() {
                 <td>${isOut ? '' : '+'}${h.quantity}</td>
                 <td>${h.reference_id ? 'REF-' + h.reference_id : '-'}</td>
                 <td>${h.reason || '-'}</td>
-                <td><button class="icon-btn-sm" onclick="deleteMovement(${h.movement_id})" title="Delete"><i data-lucide="trash-2"></i></button></td>
+                <td><button class="icon-btn-sm" onclick="deleteMovement(${h.movement_id})" title="Delete">${trashIconSVG()}</button></td>
             </tr>`;
     }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No movements</td></tr>`;
 }

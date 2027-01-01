@@ -1,98 +1,118 @@
-"""Flask backend for the InventoryPulse dashboard. Reuses the console app's services."""
-from flask import Flask, jsonify, redirect, request, send_from_directory
+"""
+InventoryPulse – Flask API (SQLite version)
+Run: python app.py
+"""
 
-from services import (category_service, data_service, product_service, purchase_service,
-                      sales_service, stock_service, supplier_service)
+import os
+from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 
-app = Flask(__name__, static_folder=None)
+from database.db_connection import init_db
+from services import sql_service
 
+app = Flask(__name__, static_folder="web_dashboard", static_url_path="")
+CORS(app)
 
-@app.get("/")
-def home():
-    return redirect("/web_dashboard/index.html")
-
-
-@app.get("/web_dashboard/<path:name>")
-def dashboard(name):
-    return send_from_directory(f"{data_service.BASE_DIR}/web_dashboard", name)
-
-
-@app.get("/data/<name>.json")
-def data(name):
-    if name not in data_service.FILES:
-        return jsonify(error="Not found"), 404
-    return jsonify(data_service.load_data(name))
+# Auto-init DB on startup
+init_db(seed=False)
 
 
-def reply(record, error):
-    return (jsonify(error=error), 400) if error else (jsonify(record), 201)
+@app.route("/")
+def index():
+    return send_from_directory("web_dashboard", "index.html")
 
 
-def text(body, key):
-    return str(body.get(key, "")).strip()
+# ---------- DASHBOARD ----------
+@app.route("/api/dashboard")
+def dashboard():
+    return jsonify(sql_service.get_dashboard_kpis())
 
 
-def items_from(body, price_key):
-    return [{"product_id": int(i["product_id"]), "quantity": int(i["quantity"]),
-             price_key: float(i[price_key])} for i in body["items"]]
+# ---------- PRODUCTS (JOIN) ----------
+@app.route("/api/products", methods=["GET"])
+def get_products():
+    return jsonify(sql_service.get_products_with_details())
 
 
-@app.errorhandler(KeyError)
-@app.errorhandler(ValueError)
-@app.errorhandler(TypeError)
-def bad_input(_):
-    return jsonify(error="Invalid or missing input."), 400
+@app.route("/api/products", methods=["POST"])
+def create_product():
+    data = request.json
+    pid = sql_service.add_product(
+        data["name"], data["category_id"], data["supplier_id"],
+        data["purchase_price"], data["selling_price"],
+        data.get("quantity", 0), data.get("reorder_level", 5)
+    )
+    return jsonify({"product_id": pid, "message": "Product added"}), 201
 
 
-@app.post("/api/categories")
-def add_category():
-    b = request.get_json()
-    if not text(b, "category_name"):
-        return reply(None, "Name cannot be empty.")
-    return reply(*category_service.add_category(text(b, "category_name"), text(b, "description")))
+# ---------- CATEGORIES ----------
+@app.route("/api/categories", methods=["GET"])
+def get_categories():
+    return jsonify(sql_service.get_all_categories())
 
 
-@app.post("/api/suppliers")
-def add_supplier():
-    b = request.get_json()
-    if not text(b, "supplier_name"):
-        return reply(None, "Name cannot be empty.")
-    keys = ("supplier_name", "contact_person", "phone", "email", "address")
-    return reply(*supplier_service.add_supplier(*(text(b, k) for k in keys)))
+@app.route("/api/categories", methods=["POST"])
+def create_category():
+    data = request.json
+    cid = sql_service.add_category(data["name"], data.get("description", ""))
+    return jsonify({"category_id": cid, "message": "Category added"}), 201
 
 
-@app.post("/api/products")
-def add_product():
-    b = request.get_json()
-    if not text(b, "product_name"):
-        return reply(None, "Name cannot be empty.")
-    return reply(*product_service.add_product(
-        text(b, "product_name"), int(b["category_id"]), int(b["supplier_id"]),
-        float(b["purchase_price"]), float(b["selling_price"]),
-        int(b["quantity"]), int(b["reorder_level"])))
+# ---------- SUPPLIERS ----------
+@app.route("/api/suppliers", methods=["GET"])
+def get_suppliers():
+    return jsonify(sql_service.get_all_suppliers())
 
 
-@app.post("/api/stock/adjust")
+@app.route("/api/suppliers", methods=["POST"])
+def create_supplier():
+    data = request.json
+    sid = sql_service.add_supplier(
+        data["name"], data.get("phone", ""), data.get("email", ""), data.get("address", "")
+    )
+    return jsonify({"supplier_id": sid, "message": "Supplier added"}), 201
+
+
+# ---------- PURCHASES ----------
+@app.route("/api/purchases", methods=["POST"])
+def create_purchase():
+    data = request.json
+    try:
+        pid, total = sql_service.create_purchase(
+            data["supplier_id"], data["purchase_date"], data["items"]
+        )
+        return jsonify({"purchase_id": pid, "total": total}), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+# ---------- SALES ----------
+@app.route("/api/sales", methods=["POST"])
+def create_sale():
+    data = request.json
+    try:
+        sid, total = sql_service.create_sale(
+            data.get("customer_name", "Walk-in"), data["sale_date"], data["items"]
+        )
+        return jsonify({"sale_id": sid, "total": total}), 201
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# ---------- STOCK ADJUSTMENT ----------
+@app.route("/api/stock/adjust", methods=["POST"])
 def adjust_stock():
-    b = request.get_json()
-    quantity = int(b["new_quantity"])
-    if quantity < 0 or not text(b, "reason"):
-        return reply(None, "Quantity must be 0 or more and a reason is required.")
-    product = stock_service.adjust_stock(int(b["product_id"]), quantity, text(b, "reason"))
-    return reply(product, None if product else "Product not found.")
-
-
-@app.post("/api/purchases")
-def add_purchase():
-    b = request.get_json()
-    return reply(*purchase_service.create_purchase(int(b["supplier_id"]), items_from(b, "unit_cost")))
-
-
-@app.post("/api/sales")
-def add_sale():
-    b = request.get_json()
-    return reply(*sales_service.create_sale(text(b, "customer_name"), items_from(b, "unit_price")))
+    data = request.json
+    try:
+        sql_service.adjust_stock(
+            data["product_id"], data["change"], data.get("reason", ""), data["movement_date"]
+        )
+        return jsonify({"message": "Stock adjusted"}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000)
+    app.run(debug=True, port=5000)

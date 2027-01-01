@@ -260,10 +260,16 @@ Calculated from the JSON files supplied with the project.
 | Purchases on record | 2 (Rs. 524,500, see data notes) |
 | Low stock / out of stock | 0 / 0 |
 
-![Stock levels](assets/charts/stock_levels.svg)
-![Stock value](assets/charts/stock_value.png)
-![Units sold](assets/charts/units_sold.png)
-![Sales by date](assets/charts/sales_by_date.png)
+<table align="center">
+  <tr>
+    <td><img src="assets/charts/stock_levels.svg" alt="Stock levels" width="380"/></td>
+    <td><img src="assets/charts/stock_value.png" alt="Stock value" width="380"/></td>
+  </tr>
+  <tr>
+    <td><img src="assets/charts/units_sold.png" alt="Units sold" width="380"/></td>
+    <td><img src="assets/charts/sales_by_date.png" alt="Sales by date" width="380"/></td>
+  </tr>
+</table>
 
 ### Data Notes
 
